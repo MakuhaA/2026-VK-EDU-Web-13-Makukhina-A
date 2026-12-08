@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding: 20px;">
+    <h1>Результаты поиска по запросу: <span style="color: #6a4c93;">"{{ query }}"</span></h1>
+
+    <div class="questions" style="margin-top: 20px;">
+        {% for question in questions %}
+            {% include 'partials/ques.html' with question=question %}
+        {% empty %}
+            <p>По вашему запросу ничего не найдено. Попробуйте изменить формулировку.</p>
+        {% endfor %}
+    </div>
+
+    <a href="{% url 'index' %}" style="display: inline-block; margin-top: 20px;">&larr; Назад на главную</a>
+</div>
+{% endblock %}
