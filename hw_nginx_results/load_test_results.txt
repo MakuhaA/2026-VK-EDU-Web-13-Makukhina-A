@@ -1,0 +1,16 @@
+Результаты нагрузочного тестирования (ApacheBench, ab -n 1000 -c 10)
+
+1. Статика через Nginx:
+   Requests per second: 2636,46
+
+2. Статика через Gunicorn (WSGI):
+   Requests per second: 7731,32
+
+3. Динамика через Gunicorn:
+   Requests per second: 30,83
+
+4. Динамика через Nginx:
+   Requests per second: 5026,44
+
+5. Динамика через Nginx + proxy_cache:
+   Requests per second: 7834,47/7758,55

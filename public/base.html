@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Арканум</title>
+    {% block extra_head %}
+    {% endblock %}
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="icon" type="image/png" href="{% static 'img/icon.png' %}">
+</head>
+
+<body>
+
+<header class="site-header">
+    <a href="{% url 'index' %}" class="header-logo">
+        <div class="logotype">
+            <img src="{% static 'img/icon.png' %}" alt="лого" class="logo_image">
+        </div>
+
+        <span class="zag">Арканум</span>
+    </a>
+
+    <div class="header-research">
+        <div class="search-wrapper" style="position: relative;">
+            <input type="search" id="search-input" placeholder="поиск" autocomplete="off">
+            <button class="search_button" type="button" id="search-btn"><span>Поиск</span></button>
+
+            <div id="search-results" style="
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border: 1px solid #E6E6FA;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        "></div>
+        </div>
+    </div>
+    {% if user.is_authenticated %}
+    <div class="user">
+        <div class="avatar">
+            {% if user.profile.avatar %}
+            <img src="{{ user.profile.avatar.url }}" alt="Аватар" class="avatar_image">
+            {% else %}
+            <img src="{% static 'img/аватар.png' %}" alt="Аватар" class="avatar_image">
+            {% endif %}
+        </div>
+        <div class="user_action">
+
+            <span class="name">{{ user.username }}</span>
+            <div>
+                <a href="{% url 'profile' %}">
+                    <button class="user_button" type="button"><span>Настойки</span></button>
+                </a>
+                <a href="{% url 'logout' %}">
+                    <button class="user_button" type="button"><span>Выход</span></button>
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="user_action" style="margin-top: 45px">
+            <div>
+                <a href="{% url 'register' %}">
+                    <button class="user_button" type="button"><span>Регистрация</span></button>
+                </a>
+                <a href="{% url 'login' %}">
+                    <button class="user_button" type="button"><span>Вход</span></button>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</header>
+
+<div class="main-wrapper">
+    <main class="main-content">
+        {% block content %}
+
+        {% endblock %}
+    </main>
+
+    <aside class="sidebar">
+        <div class="sidebar_block">
+            <h2 class="sidebar-title">Популярные тэги</h2>
+            <ul class="sidebar-menu">
+                {% for tag in sidebar_tags %}
+                <li><a href="{% url 'tag_questions' tag_name=tag.name %}">#{{ tag.name }}</a></li>
+                {% empty %}
+                <li>Тегов пока нет</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="sidebar_block">
+            <h2 class="sidebar-title">Лучшие знатоки</h2>
+            <ul class="top-users">
+                {% for user in sidebar_users %}
+                <li><a href="#">{{ user.username }}</a></li>
+                {% empty %}
+                <li>Пользователей пока нет</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </aside>
+
+</div>
+
+<script src="{% static 'js/script.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+     const searchInput = document.getElementById('search-input');
+     const searchResults = document.getElementById('search-results');
+     const searchBtn = document.getElementById('search-btn');
+
+     if (!searchInput || !searchResults) {
+         console.error('Элементы поиска не найдены!');
+         return;
+     }
+
+     let debounceTimer;
+
+     searchInput.addEventListener('input', function() {
+         const query = this.value.trim();
+         clearTimeout(debounceTimer);
+
+         if (query.length < 2) {
+             searchResults.style.display = 'none';
+             return;
+         }
+
+         debounceTimer = setTimeout(() => {
+             fetch(`/search/?q=${encodeURIComponent(query)}`)
+                 .then(response => response.json())
+                 .then(data => {
+                     searchResults.innerHTML = '';
+                     if (data.results.length > 0) {
+                         data.results.forEach(item => {
+                             const link = document.createElement('a');
+                             link.href = item.url;
+                             link.textContent = item.title;
+                             link.className = 'search-result-item';
+                             searchResults.appendChild(link);
+                         });
+                         searchResults.style.display = 'block';
+                     } else {
+                         searchResults.style.display = 'none';
+                     }
+                 })
+                 .catch(error => console.error('Ошибка поиска:', error));
+         }, 300);
+     });
+
+     if (searchBtn) {
+         searchBtn.addEventListener('click', function() {
+             const query = searchInput.value.trim();
+             if (query) {
+                 window.location.href = `/search-page/?q=${encodeURIComponent(query)}`;
+             }
+         });
+     }
+
+     document.addEventListener('click', function(event) {
+         if (!searchInput.contains(event.target) && !searchResults.contains(event.target)) {
+             searchResults.style.display = 'none';
+         }
+     });
+ });
+</script>
+<script src="{% static 'js/centrifuge.min.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if user.is_authenticated %}
+
+        const centrifuge = new Centrifuge('ws://127.0.0.1:8001/connection/websocket');
+        const sub = centrifuge.newSubscription('user:{{ user.id }}');
+
+        sub.on('publication', function(ctx) {
+            console.log('!!! ЛИЧНОЕ УВЕДОМЛЕНИЕ !!!', ctx.data);
+
+            alert('Новый ответ на ваш вопрос от ' + ctx.data.author + '!');
+        });
+
+        sub.subscribe();
+        centrifuge.connect();
+        console.log('Скрипт Centrifugo инициализирован (личный канал)');
+
+        {% endif %}
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="welcome_block">
+    <h1>Добро пожаловать</h1>
+    <a href="{% url 'hot' %}" style="margin-top: 40px; margin-left: -560px;">Популярные вопросы</a>
+    <div class="ask_question">
+        <a href="{% url 'ask' %}">
+            Задать вопрос
+        </a>
+    </div>
+</div>
+<p class="opis">Пусть это пространство станет для вас безопасной гаванью, где можно задать любой, даже самый «глупый» на первый взгляд вопрос, поделиться сокровенным раскладом и получить мудрый совет. </p>
+
+<div class="questions">
+    {% for question in page_obj.object_list %}
+        {% include 'partials/ques.html' with question=question %}
+    {% empty %}
+        <p>Пока нет ни одного вопроса. Стань первым, кто задаст вопрос <a  href="{% url 'ask' %}"> -> </a></p>
+    {% endfor %}
+</div>
+{% include 'partials/pagination.html' %}
+
+<script src="{% static 'js/centrifuge.min.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const centrifuge = new Centrifuge('ws://127.0.0.1:8001/connection/websocket');
+
+        const sub = centrifuge.newSubscription('question:main');
+
+        sub.on('publication', function(ctx) {
+            console.log('Новый вопрос на главной!', ctx.data);
+            // Можно просто показать alert или добавить карточку в список
+            alert('Появился новый вопрос: ' + ctx.data.answer_text);
+        });
+
+        sub.subscribe();
+        centrifuge.connect();
+    });
+</script>
+
+{% endblock %}
