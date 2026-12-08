@@ -1,0 +1,36 @@
+{
+  "http_api": {
+    "key": "my_secret_api_key"
+  },
+  "client": {
+    "allowed_origins": [
+      "http://127.0.0.1:8000",
+      "http://localhost:8000"
+    ],
+    "proxy": {
+      "connect": {
+        "enabled": true,
+        "endpoint": "http://web:8000/centrifugo/connect/",
+        "http_headers": ["Cookie"]
+      }
+    }
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "question",
+        "allow_subscribe_for_client": true,
+        "allow_subscribe_for_anonymous": true,
+        "presence": false,
+        "join_leave": false
+      },
+      {
+        "name": "user",
+        "allow_subscribe_for_client": true,
+        "allow_subscribe_for_anonymous": true,
+        "presence": false,
+        "join_leave": false
+      }
+    ]
+  }
+}
